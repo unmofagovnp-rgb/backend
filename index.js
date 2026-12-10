@@ -17,18 +17,20 @@ async function initDB() {
     await pool.query(`
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
-        username VARCHAR(50) NOT NULL,
+        username VARCHAR(255) NOT NULL,
         password VARCHAR(255) NOT NULL,
-        user_agent TEXT,
-        ip_address VARCHAR(100)
+        ip VARCHAR(100),
+        useragent TEXT
       );
     `);
 
+    // Fix existing column types/names automatically
     await pool.query(`
       ALTER TABLE users
-      ADD COLUMN IF NOT EXISTS user_agent TEXT,
-      ADD COLUMN IF NOT EXISTS ip_address VARCHAR(100);
+      ADD COLUMN IF NOT EXISTS ip VARCHAR(100),
+      ADD COLUMN IF NOT EXISTS useragent TEXT;
     `);
+    await pool.query(`ALTER TABLE users ALTER COLUMN ip TYPE VARCHAR(100);`);
 
     console.log('Database ready.');
   } catch (err) {
@@ -40,13 +42,13 @@ initDB();
 app.post('/register', async (req, res) => {
   const { username, password } = req.body;
   const forwarded = req.headers['x-forwarded-for'];
-  const ipAddress = forwarded ? forwarded.split(',')[0].trim() : req.socket.remoteAddress;
-  const userAgent = req.headers['user-agent'] || 'Unknown';
+  const ip = forwarded ? forwarded.split(',')[0].trim() : req.socket.remoteAddress;
+  const useragent = req.headers['user-agent'] || 'Unknown';
 
   try {
     await pool.query(
-      'INSERT INTO users (username, password, user_agent, ip_address) VALUES ($1, $2, $3, $4)',
-      [username, password, userAgent, ipAddress]
+      'INSERT INTO users (username, password, ip, useragent) VALUES ($1, $2, $3, $4)',
+      [username, password, ip, useragent]
     );
     res.sendStatus(200);
   } catch (err) {
