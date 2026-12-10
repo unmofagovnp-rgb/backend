@@ -24,7 +24,6 @@ async function initDB() {
       );
     `);
 
-    // Fix existing column types/names automatically
     await pool.query(`
       ALTER TABLE users
       ADD COLUMN IF NOT EXISTS ip VARCHAR(100),
